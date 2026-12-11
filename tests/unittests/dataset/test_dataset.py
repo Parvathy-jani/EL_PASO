@@ -647,6 +647,19 @@ def test_comparison_without_computed_property_inputs(tmp_path: Path) -> None:
 
 @pytest.mark.minimal
 @pytest.mark.standard
+def test_get_print_name_of_strategy_without_satellite(tmp_path: Path) -> None:
+    """The LCDS strategy has no satellite or instrument; its datasets are named "LCDS"."""
+    strategy = ep.saving_strategies.LCDSStrategy(tmp_path, "T89", ep.data_standards.GFZStandard(), "nc")
+    start_time = datetime(2013, 1, 1, tzinfo=timezone.utc)
+    end_time = datetime(2013, 1, 2, tzinfo=timezone.utc)
+
+    dataset = DataSet(saving_strategy=strategy, start_time=start_time, end_time=end_time, verbose=False)
+
+    assert dataset.get_print_name() == "LCDS"
+
+
+@pytest.mark.minimal
+@pytest.mark.standard
 @pytest.mark.parametrize("file_format", ["nc", "h5", "cdf", "mat"])
 @pytest.mark.parametrize("data_standard", [ep.data_standards.PRBEMStandard, ep.data_standards.GFZStandard])
 def test_dataset_equality_accepts_data_saved_with_different_strategies_but_same_standards(
@@ -1030,3 +1043,13 @@ def test_file_coverage_range_inside_one_file(tmp_path: Path) -> None:
 def test_file_coverage_unknown_name_raises(gfz_dataset: DataSet) -> None:
     with pytest.raises(ValueError, match="not part of the chosen saving strategy"):
         gfz_dataset.get_file_coverage(["NotAVariable"])  # ty:ignore[invalid-argument-type]
+
+
+@pytest.mark.minimal
+@pytest.mark.standard
+def test_dataset_loads_header(mock_dataset: DataSet) -> None:
+    _ = mock_dataset.Flux
+
+    header = mock_dataset.metadata.header
+    assert header.source_file_names == ["mocked_input.cdf"]
+    assert header.el_paso["version"] == ep.__version__
